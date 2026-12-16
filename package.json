@@ -3,7 +3,7 @@
     "npm-maintainer-stats": "bin/npm-maintainer-stats"
   },
   "name": "npm-maintainer-stats",
-  "version": "0.0.0",
+  "version": "1.0.0",
   "description": "Rank an npm maintainer's packages by weekly downloads",
   "main": "lib/index.js",
   "scripts": {
