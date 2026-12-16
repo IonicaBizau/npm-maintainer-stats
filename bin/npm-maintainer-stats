@@ -1,0 +1,123 @@
+#!/usr/bin/env node
+"use strict";
+
+const { parseArgs } = require("util")
+    , npmMaintainerStats = require("..")
+    , Package = require("../package")
+    ;
+
+// Constants
+const BIN = Object.keys(Package.bin)[0]
+    , USAGE = `Usage: ${BIN} <username> [package] [--page N] [--page-size N]`
+    , HELP = [
+        USAGE
+      , ""
+      , Package.description + "."
+      , ""
+      , "Ranks public npm packages by downloads over the latest seven available days."
+      , `Historical totals include npm data from ${npmMaintainerStats.HISTORY_START} onward.`
+      , ""
+      , "Options:"
+      , "  --page <N>       Display page N (25 packages per page by default)."
+      , "  --page-size <N>  Set the page size (implies pagination)."
+      , "  -h, --help       Displays this help."
+      , "  -v, --version    Displays version information."
+      , ""
+      , "Examples:"
+      , `  $ ${BIN} ionicabizau`
+      , `  $ ${BIN} ionicabizau git-stats`
+      , `  $ ${BIN} ionicabizau --page 2 --page-size 10`
+      , ""
+      , `Documentation can be found at ${Package.homepage}.`
+    ].join("\n")
+    ;
+
+function positiveInteger(value, option) {
+    const number = Number(value)
+    if (!/^\d+$/.test(value) || !Number.isSafeInteger(number) || number < 1) {
+        throw new Error(`${option} requires a positive integer.`)
+    }
+    return number
+}
+
+async function main(args) {
+    const { values, positionals } = parseArgs({
+        args
+      , allowPositionals: true
+      , options: {
+            help: { type: "boolean", short: "h" }
+          , version: { type: "boolean", short: "v" }
+          , page: { type: "string" }
+          , "page-size": { type: "string" }
+        }
+    })
+
+    if (values.version) {
+        return console.log(Package.version)
+    }
+
+    if (values.help || args.length === 0) {
+        console.log(HELP)
+        if (!args.length) {
+            process.exitCode = 1
+        }
+        return
+    }
+
+    const [username, packageName] = positionals
+    if (!username || positionals.length > 2
+        || !npmMaintainerStats.USERNAME_PATTERN.test(username)
+        || (packageName !== undefined && !npmMaintainerStats.PACKAGE_PATTERN.test(packageName))) {
+        throw new Error(USAGE)
+    }
+
+    const paginate = values.page !== undefined || values["page-size"] !== undefined
+    const page = positiveInteger(values.page || "1", "--page")
+    const pageSize = positiveInteger(values["page-size"] || "25", "--page-size")
+
+    const stats = await npmMaintainerStats(username, {
+        package: packageName
+      , onProgress: message => console.error(message)
+      , onPackages: names => {
+            const pageCount = Math.max(1, Math.ceil(names.length / pageSize))
+            if (page > pageCount) {
+                throw new Error(`Page ${page} is out of range. Available pages: 1–${pageCount}.`)
+            }
+        }
+    })
+
+    const count = stats.packages.length
+    const pageCount = Math.max(1, Math.ceil(count / pageSize))
+    if (!count) {
+        return console.log(`No public npm packages found for ${username}.`)
+    }
+
+    const format = new Intl.NumberFormat("en-US")
+    const offset = paginate ? (page - 1) * pageSize : 0
+    const visible = paginate ? stats.packages.slice(offset, offset + pageSize) : stats.packages
+    const table = [
+        ["Package", "Last 7 days", "Historical total"]
+      , ...visible.map(({ name, weekly, total }) => [name, format.format(weekly), format.format(total)])
+      , [
+            paginate ? "TOTAL (all packages)" : "TOTAL"
+          , format.format(stats.weekly)
+          , format.format(stats.total)
+        ]
+    ]
+    const widths = table[0].map((_, index) => Math.max(...table.map(row => row[index].length)))
+
+    console.log(`npm downloads for ${username} · ${count} package${count === 1 ? "" : "s"}`)
+    if (paginate) {
+        console.log(`Page ${page} of ${pageCount} · packages ${offset + 1}–${offset + visible.length} of ${count}`)
+    }
+    console.log(`Weekly period ${stats.week.start} through ${stats.week.end} (UTC)`)
+    console.log(`Historical period ${stats.history.start} through ${stats.history.end} (UTC)\n`)
+    for (const [name, weekly, total] of table) {
+        console.log(`${name.padEnd(widths[0])}  ${weekly.padStart(widths[1])}  ${total.padStart(widths[2])}`)
+    }
+}
+
+main(process.argv.slice(2)).catch(error => {
+    console.error(`${BIN}: ${error.message}`)
+    process.exitCode = 1
+})

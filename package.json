@@ -1,0 +1,95 @@
+{
+  "bin": {
+    "npm-maintainer-stats": "bin/npm-maintainer-stats"
+  },
+  "name": "npm-maintainer-stats",
+  "version": "0.0.0",
+  "description": "Rank an npm maintainer's packages by weekly downloads",
+  "main": "lib/index.js",
+  "scripts": {
+    "test": "node bin/npm-maintainer-stats --help"
+  },
+  "author": "Ionică Bizău <bizauionica@gmail.com> (https://ionicabizau.net)",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/IonicaBizau/npm-maintainer-stats.git"
+  },
+  "keywords": [
+    "npm",
+    "stats",
+    "downloads",
+    "maintainer",
+    "cli"
+  ],
+  "bugs": {
+    "url": "https://github.com/IonicaBizau/npm-maintainer-stats/issues"
+  },
+  "homepage": "https://github.com/IonicaBizau/npm-maintainer-stats#readme",
+  "engines": {
+    "node": ">=22"
+  },
+  "blah": {
+    "description": [
+      {
+        "p": "A dependency-free tool that lists the public npm packages maintained by a user, ranks them by the downloads in the latest seven available days and sums both the weekly and the historical downloads. It requires Node.js 22 or later."
+      }
+    ],
+    "installation": [
+      {
+        "h2": "Usage"
+      },
+      {
+        "code": {
+          "language": "sh",
+          "content": [
+            "# Rank all the packages maintained by ionicabizau",
+            "$ npm-maintainer-stats ionicabizau",
+            "",
+            "# Check one package only (scoped names such as @scope/package are supported)",
+            "$ npm-maintainer-stats ionicabizau git-stats"
+          ]
+        }
+      },
+      {
+        "p": [
+          "Historical totals cover January 10, 2015 through the end of the reported week, using the history available from the [npm Downloads API](https://github.com/npm/registry/blob/main/docs/download-counts.md). Dates are inclusive and in UTC."
+        ]
+      },
+      {
+        "h3": "Pagination"
+      },
+      {
+        "p": "Pass `--page N` to display 25 packages per page. Use `--page-size N` to set a different page size. A page size alone displays page 1. Without either flag, the tool prints the full ranking."
+      },
+      {
+        "code": {
+          "language": "sh",
+          "content": [
+            "$ npm-maintainer-stats ionicabizau --page 2",
+            "$ npm-maintainer-stats ionicabizau --page 2 --page-size 10"
+          ]
+        }
+      },
+      {
+        "p": "Pages are numbered from 1. All the packages are ranked before the requested page is selected, and the totals include every package. Each invocation fetches current npm data."
+      }
+    ]
+  },
+  "files": [
+    "bin/",
+    "app/",
+    "lib/",
+    "dist/",
+    "src/",
+    "scripts/",
+    "resources/",
+    "menu/",
+    "cli.js",
+    "index.js",
+    "index.d.ts",
+    "bloggify.js",
+    "bloggify.json",
+    "bloggify/"
+  ]
+}
